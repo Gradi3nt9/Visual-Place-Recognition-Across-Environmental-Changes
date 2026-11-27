@@ -88,6 +88,19 @@ decision, so the midterm report can cite actual choices instead of the proposal'
 - At 640×360, SIFT extracts ~400–600 keypoints per image in ~18–20 ms, and pairwise kNN + ratio 0.75 + F-RANSAC runs at ~2.5 ms per pair on Apple Silicon CPU (~270 ms total query time on `nordland_smoke`).
 - Preserving native resolution maintains the fine local corner and edge structures essential to surviving severe seasonal changes (summer foliage to winter snow) without imposing an excessive computational penalty.
 
+### 10. Validation split: `nordland_val` (2026-11-26)
+- For tuning the hybrid methods (adaptive weights, thresholds). Tune here only, freeze, then report on
+  `nordland_dev1` (and `nordland_full`). Never report tuned numbers from this split.
+- Official queries 500–775 (**276 winter queries**) vs reference frames 4,999–7,751
+  (**2,753 summer references**), stride 1. Same size and protocol as dev1, from a different stretch of the route.
+  Built with `prepare_nordland.py --name nordland_val --query-start 500 --num-queries 276`.
+- No overlap with `nordland_dev1` or `nordland_smoke` (checked programmatically). 0 queries dropped,
+  3 correct refs per query. No dark (tunnel) frames among the queries.
+- Random baseline on it: R@1 0.0%, R@5 0.72%, R@10 1.81%, near chance as expected.
+- Images are already in the shared `nordland_full` zip on Drive, so nothing new to download.
+- Caveat: `nordland_full` contains these queries, so methods tuned here are not fully held out on the full
+  protocol (276 of 2,760 queries, 10%). dev1 is the clean held-out result.
+
 ## Open (needs a decision, owner in brackets)
 
 | # | Question | Owner | Notes |
