@@ -58,6 +58,12 @@ python scripts/run_retrieval.py --method sift_ransac --split nordland_smoke --se
 
 # evaluate one or several runs -> table printed + results/tables/
 python scripts/evaluate.py results/rankings/nordland_smoke__random.json results/rankings/nordland_smoke__salad.json
+
+# hybrid (SALAD top-K, then SIFT+RANSAC rerank), one run at a single K and w
+python scripts/run_retrieval.py --method hybrid --split nordland_val --set methods.hybrid.k=20 --set methods.hybrid.weight=1.0
+
+# K x w sweep from SALAD's saved rankings (needs results/rankings/<split>__salad.json)
+python scripts/run_hybrid_sweep.py --split nordland_val
 ```
 
 Parameters live in `configs/default.yaml`. Override them with `--set key=value`, not by editing code.
