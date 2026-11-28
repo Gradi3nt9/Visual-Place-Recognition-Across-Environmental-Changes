@@ -15,7 +15,7 @@ seed: 0
 methods:
   random: {}                  # sanity-check baseline; expected R@1 ~= |gt| / |database|
 
-  sift_ransac:                # Person 2. Values per handoff sections 8-9.
+  sift_ransac: &sift_ransac   # Person 2. Values per handoff sections 8-9. (anchor reused by hybrid)
     knn_k: 2
     ratio_test: 0.75          # Lowe ratio
     geometric_model: fundamental
@@ -25,7 +25,7 @@ methods:
     score: inlier_count       # later: inlier_ratio, normalized count, ...
     max_image_side: null      # optional downscale before SIFT (null = original size)
 
-  salad:                      # Person 3. Values per official repo (serizba/salad) eval settings.
+  salad: &salad               # Person 3. Values per official repo (serizba/salad) eval settings. (anchor reused by hybrid)
     hub_repo: serizba/salad
     hub_entry: dinov2_salad   # pretrained DINOv2 ViT-B/14 + SALAD, 8192+256 dims
     image_size: [322, 322]    # README eval command uses --image_size 322 322
@@ -34,3 +34,15 @@ methods:
     batch_size: 8
     device: auto              # auto | cpu | cuda
     similarity: cosine        # descriptors are L2-normalized, so this ranks identically to SALAD's faiss L2
+
+  hybrid:                     # Post-midterm Method C: SALAD top-K, then SIFT+RANSAC rerank (src/methods/hybrid.py)
+    k: 20                     # candidates verified with RANSAC; K sweep lives in hybrid_sweep below
+    weight: 1.0               # w on the geometric score: 1.0 = standard hybrid, 0.0 = SALAD order
+    norm: minmax              # per-query min-max over the K candidates, applied to both scores
+    sift: *sift_ransac        # shares the SIFT+RANSAC settings above
+    salad: *salad             # shares the SALAD settings above
+
+# Grid for scripts/run_hybrid_sweep.py (K x w). Tune on nordland_val; report nordland_dev1 once.
+hybrid_sweep:
+  k: [5, 10, 20, 50, 100]     # must be <= top_k
+  w: [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0]
