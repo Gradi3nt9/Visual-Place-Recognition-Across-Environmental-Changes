@@ -1,0 +1,7 @@
+[
+  {"mode":"threshold","confidence":"inliers","threshold":10,"scale":1,"max_weight":0.5,"k":100},
+  {"mode":"threshold","confidence":"inliers","threshold":20,"scale":1,"max_weight":0.5,"k":100},
+  {"mode":"sigmoid","confidence":"inliers","threshold":20,"scale":5,"max_weight":0.5,"k":100},
+  {"mode":"threshold","confidence":"inlier_ratio","threshold":0.3,"scale":1,"max_weight":0.5,"k":100},
+  {"mode":"sigmoid","confidence":"inlier_ratio","threshold":0.3,"scale":0.1,"max_weight":0.5,"k":100}
+]

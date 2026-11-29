@@ -1,0 +1,65 @@
+[
+  {
+    "split": "nordland_val",
+    "method": "salad",
+    "R@1": 93.12,
+    "R@5": 98.55,
+    "R@10": 99.28
+  },
+  {
+    "split": "nordland_val",
+    "method": "standard_K100",
+    "R@1": 62.68,
+    "R@5": 76.45,
+    "R@10": 83.33
+  },
+  {
+    "split": "nordland_val",
+    "method": "adaptive",
+    "R@1": 97.1,
+    "R@5": 99.28,
+    "R@10": 99.28
+  },
+  {
+    "split": "nordland_dev1",
+    "method": "salad",
+    "R@1": 86.23,
+    "R@5": 97.1,
+    "R@10": 98.55
+  },
+  {
+    "split": "nordland_dev1",
+    "method": "standard_K100",
+    "R@1": 28.99,
+    "R@5": 44.57,
+    "R@10": 58.7
+  },
+  {
+    "split": "nordland_dev1",
+    "method": "adaptive",
+    "R@1": 88.04,
+    "R@5": 96.74,
+    "R@10": 98.91
+  },
+  {
+    "split": "nordland_full",
+    "method": "salad",
+    "R@1": 78.22,
+    "R@5": 90.62,
+    "R@10": 93.33
+  },
+  {
+    "split": "nordland_full",
+    "method": "standard_K100",
+    "R@1": 36.63,
+    "R@5": 53.73,
+    "R@10": 64.38
+  },
+  {
+    "split": "nordland_full",
+    "method": "adaptive",
+    "R@1": 81.45,
+    "R@5": 91.88,
+    "R@10": 94.2
+  }
+]
