@@ -62,7 +62,10 @@ python scripts/evaluate.py results/rankings/nordland_smoke__random.json results/
 # hybrid (SALAD top-K, then SIFT+RANSAC rerank), one run at a single K and w
 python scripts/run_retrieval.py --method hybrid --split nordland_val --set methods.hybrid.k=20 --set methods.hybrid.weight=1.0
 
-# K x w sweep from SALAD's saved rankings (needs results/rankings/<split>__salad.json)
+# run SIFT+RANSAC once on SALAD's top-100 and export candidate scores/inliers/ratios
+python scripts/run_hybrid_candidates.py --split nordland_val
+
+# K x w sweep from SALAD's saved rankings (reuses the cached pairs from run_hybrid_candidates.py)
 python scripts/run_hybrid_sweep.py --split nordland_val
 ```
 

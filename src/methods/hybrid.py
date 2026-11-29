@@ -18,6 +18,8 @@ scores are the raw SALAD cosine values (<= 1). This keeps the rankings file sort
 """
 from __future__ import annotations
 
+import json
+import time
 from pathlib import Path
 from typing import Sequence
 
@@ -31,6 +33,87 @@ from .sift_ransac import SiftRansacMethod, verify_pair
 
 HEAD_OFFSET = 2.0  # > any SALAD cosine (<= 1), so reranked candidates always precede the tail
 NORMS = ("minmax",)
+CANDIDATES_SCHEMA_VERSION = 1
+
+
+def inlier_ratio_from_counts(inliers: int, num_matches: int) -> float:
+    """RANSAC inlier ratio in [0, 1]. Returns 0.0 safely when num_matches <= 0."""
+    if num_matches <= 0 or inliers <= 0:
+        return 0.0
+    return float(inliers) / float(num_matches)
+
+
+def verify_salad_candidates(
+    q_feats: tuple[np.ndarray, np.ndarray],
+    salad_ranked: Sequence[tuple[str, float]],
+    ref_features_by_id: dict[str, tuple[np.ndarray, np.ndarray]],
+    sift_cfg: dict,
+    max_k: int,
+    matcher=None,
+) -> list[dict]:
+    """Run SIFT + Fundamental-Matrix RANSAC on the first max_k SALAD candidates.
+
+    Returns one dict per verified candidate (in SALAD order) with:
+      ref_id, salad_score, inliers, num_matches, inlier_ratio, verify_s.
+    """
+    candidates: list[dict] = []
+    for rid, salad_score in salad_ranked[:max_k]:
+        t0 = time.perf_counter()
+        _, inliers, n_matches = verify_pair(
+            q_feats,
+            ref_features_by_id[rid],
+            sift_cfg,
+            matcher=matcher,
+        )
+        verify_s = time.perf_counter() - t0
+        inliers_i = int(inliers)
+        matches_i = int(n_matches)
+        candidates.append({
+            "ref_id": rid,
+            "salad_score": float(salad_score),
+            "inliers": inliers_i,
+            "num_matches": matches_i,
+            "inlier_ratio": inlier_ratio_from_counts(inliers_i, matches_i),
+            "verify_s": float(verify_s),
+        })
+    return candidates
+
+
+def save_hybrid_candidates(path: str | Path, meta: dict, queries: dict[str, dict]) -> Path:
+    """Write per-query top-K hybrid candidate features for downstream rescoring/adaptive weighting."""
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"schema_version": CANDIDATES_SCHEMA_VERSION, "meta": meta, "queries": queries}
+    out.write_text(json.dumps(payload), encoding="utf-8")
+    return out
+
+
+def load_hybrid_candidates(path: str | Path) -> dict:
+    """Load and validate a saved hybrid top-K candidates file."""
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or "meta" not in payload or "queries" not in payload:
+        raise ValueError(f"{path}: expected object with 'meta' and 'queries'")
+    for qid, entry in payload["queries"].items():
+        cands = entry.get("candidates")
+        if not isinstance(cands, list):
+            raise ValueError(f"{path}: query {qid} missing 'candidates' list")
+        scores = [float(c["salad_score"]) for c in cands]
+        if any(not np.isfinite(s) for s in scores):
+            raise ValueError(f"{path}: query {qid} has non-finite salad_score")
+        if any(a < b for a, b in zip(scores, scores[1:])):
+            raise ValueError(f"{path}: query {qid} candidates are not sorted by descending salad_score")
+        for c in cands:
+            inliers = int(c["inliers"])
+            n_matches = int(c["num_matches"])
+            ratio = float(c["inlier_ratio"])
+            verify_s = float(c["verify_s"])
+            if inliers < 0 or n_matches < 0 or inliers > n_matches and n_matches > 0:
+                raise ValueError(f"{path}: query {qid} has invalid counts inliers={inliers}, num_matches={n_matches}")
+            if not np.isfinite(ratio) or not 0.0 <= ratio <= 1.0 + 1e-9:
+                raise ValueError(f"{path}: query {qid} has invalid inlier_ratio={ratio}")
+            if not np.isfinite(verify_s) or verify_s < 0.0:
+                raise ValueError(f"{path}: query {qid} has invalid verify_s={verify_s}")
+    return payload
 
 
 def minmax(values: Sequence[float]) -> np.ndarray:
