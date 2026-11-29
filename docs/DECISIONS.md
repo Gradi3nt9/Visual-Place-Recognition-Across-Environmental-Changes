@@ -107,3 +107,28 @@ decision, so the midterm report can cite actual choices instead of the proposal'
 |---|---|---|---|
 | D | Compute for SALAD | team | Decided: Google Colab GPU. Person 1 shares the images on Drive. |
 
+
+
+## Adaptive scoring implementation proposal (November 28, 2026; pending team agreement)
+
+- Offline adaptive scoring reads SALAD rankings plus hybrid pair-cache version 1;
+  no geometry is recomputed. Ratio denominator is Lowe-filtered matches, matching
+  the current `verify_pair` return contract; zero matches gives zero ratio.
+- Proposed comparison: threshold vs sigmoid, maximum candidate confidence per
+  query, min-max normalization of each score over the same top K as fixed fusion.
+  Equal geometric evidence falls back to SALAD; ties preserve SALAD order.
+- Starter parameter grid is explicit in `configs/adaptive_grid.json`; it is not
+  a selected configuration. Review search choices with the team before tuning.
+- Tune on val only, select R@1 with grid-order tie-breaking, freeze the config,
+  then evaluate dev1/full. Full includes validation queries; dev1 is held out.
+- Component runtime estimates may mix machines and must be labelled. Offline
+  rescoring time does not replace inference/verification runtime.
+
+
+### Adaptive experimental record (November 29, 2026)
+- Initial val-only five-configuration grid selected sigmoid count confidence,
+  threshold 20, scale 5, maximum weight 0.5, K100. Frozen before test scoring.
+- At equal K100, val-selected fixed weight 0.25 outperformed sigmoid on dev1
+  (R@1 89.13% vs 88.04%); threshold scored 83.33%. Report this negative result.
+- These results are limited-grid evidence, not proof of an optimal fusion rule.
+  Full contains val queries and mixed-machine runtimes remain component estimates.

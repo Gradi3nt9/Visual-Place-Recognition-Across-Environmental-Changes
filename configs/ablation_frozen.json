@@ -1,0 +1,81 @@
+{
+  "k": 100,
+  "selection": "val R@1; ties ascending weight",
+  "fixed_trials": [
+    {
+      "weight": 0,
+      "recall": {
+        "1": 0.9311594202898551,
+        "5": 0.9855072463768116
+      }
+    },
+    {
+      "weight": 0.1,
+      "recall": {
+        "1": 0.9384057971014492,
+        "5": 0.9891304347826086
+      }
+    },
+    {
+      "weight": 0.25,
+      "recall": {
+        "1": 0.9492753623188406,
+        "5": 0.9927536231884058
+      }
+    },
+    {
+      "weight": 0.5,
+      "recall": {
+        "1": 0.9456521739130435,
+        "5": 0.9855072463768116
+      }
+    },
+    {
+      "weight": 0.75,
+      "recall": {
+        "1": 0.7717391304347826,
+        "5": 0.9130434782608695
+      }
+    },
+    {
+      "weight": 0.9,
+      "recall": {
+        "1": 0.6666666666666666,
+        "5": 0.8079710144927537
+      }
+    },
+    {
+      "weight": 1,
+      "recall": {
+        "1": 0.6268115942028986,
+        "5": 0.7644927536231884
+      }
+    }
+  ],
+  "fixed_selected": {
+    "weight": 0.25,
+    "recall": {
+      "1": 0.9492753623188406,
+      "5": 0.9927536231884058
+    }
+  },
+  "threshold_selected": {
+    "config": {
+      "mode": "threshold",
+      "confidence": "inliers",
+      "threshold": 20,
+      "scale": 1,
+      "max_weight": 0.5,
+      "k": 100,
+      "geometry": "inliers"
+    },
+    "recall": {
+      "1": 0.9528985507246377,
+      "5": 0.9891304347826086
+    }
+  },
+  "tuned_split": "nordland_val",
+  "normalization": "per_query_minmax",
+  "confidence_aggregation": "max",
+  "validation_candidates_sha256": "fab5b2210ea42e42a9fe07144393ea0e9815b0aba20a300319fdc911ac672439"
+}
