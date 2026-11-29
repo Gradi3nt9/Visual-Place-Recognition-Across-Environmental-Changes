@@ -226,6 +226,7 @@ data/
 cache/
 results/rankings/
 results/per_query/
+results/hybrid_candidates/
 *.npy
 *.npz
 *.ckpt

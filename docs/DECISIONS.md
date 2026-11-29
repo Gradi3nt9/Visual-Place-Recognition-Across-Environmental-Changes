@@ -101,6 +101,18 @@ decision, so the midterm report can cite actual choices instead of the proposal'
 - Caveat: `nordland_full` contains these queries, so methods tuned here are not fully held out on the full
   protocol (276 of 2,760 queries, 10%). dev1 is the clean held-out result.
 
+### 11. Hybrid top-K candidate file (2026-11-28)
+- `scripts/run_hybrid_candidates.py` runs SIFT + Fundamental-Matrix RANSAC (`verify_pair`) **once** on
+  SALAD's top-100 candidates per query and writes:
+  1. `results/hybrid_candidates/<split>__top100_candidates.json` (gitignored; shared on Drive): per query,
+     `timings` (`salad_extract`, `salad_search`, `sift_extract`, `verify_total`) and `candidates` in SALAD
+     rank order, each with `ref_id`, `salad_score`, `inliers`, `num_matches`, `inlier_ratio`
+     (`inliers / num_matches`, `0.0` when `num_matches == 0`), and `verify_s`.
+  2. `cache/hybrid/<split>__pairs.json`: shared pair cache so `scripts/run_hybrid_sweep.py` evaluates any
+     `(K, w)` grid instantaneously without re-running RANSAC.
+  3. `results/rankings/<split>__hybrid__K100_w1.json`: standard hybrid (`K = 100, w = 1.0`) rankings file.
+- Adaptive weighting, K sweeps, and fixed-weight ablations all re-score these saved top-100 candidate files.
+
 ## Open (needs a decision, owner in brackets)
 
 | # | Question | Owner | Notes |

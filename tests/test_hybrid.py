@@ -3,7 +3,16 @@ import numpy as np
 import pytest
 
 from src.datasets.base import ImageRecord
-from src.methods.hybrid import HEAD_OFFSET, HybridMethod, fuse_rerank, minmax
+from src.methods.hybrid import (
+    HEAD_OFFSET,
+    HybridMethod,
+    fuse_rerank,
+    inlier_ratio_from_counts,
+    load_hybrid_candidates,
+    minmax,
+    save_hybrid_candidates,
+    verify_salad_candidates,
+)
 from src.methods.sift_ransac import verify_pair
 
 
@@ -147,4 +156,79 @@ def test_hybrid_retrieve_matches_fuse_rerank_on_same_pairs(tmp_path):
     expected = fuse_rerank(salad_ranked, inliers, w)
     assert _ids(result.ranked) == _ids(expected)
     assert set(result.timings) == {"extract", "search", "verify"}
+
+
+def test_inlier_ratio_from_counts():
+    assert inlier_ratio_from_counts(15, 30) == pytest.approx(0.5)
+    assert inlier_ratio_from_counts(0, 20) == 0.0
+    assert inlier_ratio_from_counts(0, 0) == 0.0
+    assert inlier_ratio_from_counts(5, 0) == 0.0
+
+
+def test_verify_salad_candidates_and_roundtrip(tmp_path):
+    rng = np.random.default_rng(42)
+    sift_cfg = {
+        "knn_k": 2, "ratio_test": 0.75, "geometric_model": "fundamental",
+        "ransac_reproj_threshold": 3.0, "ransac_confidence": 0.99, "min_matches": 8,
+        "score": "inlier_count", "max_image_side": None,
+    }
+    q_feats = _points(45, rng)
+    ref_by_id = {
+        "ref_000": _points(3, rng),   # < min_matches -> 0 matches, 0 inliers, 0.0 ratio
+        "ref_001": q_feats,           # identical features -> strong inliers & positive ratio
+        "ref_002": _points(45, rng),
+    }
+    salad_ranked = [("ref_000", 0.91), ("ref_001", 0.85), ("ref_002", 0.72)]
+
+    cands = verify_salad_candidates(q_feats, salad_ranked, ref_by_id, sift_cfg, max_k=2)
+    assert len(cands) == 2
+    assert cands[0]["ref_id"] == "ref_000"
+    assert cands[0]["salad_score"] == pytest.approx(0.91)
+    assert cands[0]["inliers"] == 0
+    assert cands[0]["num_matches"] == 0
+    assert cands[0]["inlier_ratio"] == 0.0
+    assert cands[0]["verify_s"] >= 0.0
+
+    assert cands[1]["ref_id"] == "ref_001"
+    assert cands[1]["inliers"] > 0
+    assert cands[1]["num_matches"] >= cands[1]["inliers"]
+    assert cands[1]["inlier_ratio"] == pytest.approx(cands[1]["inliers"] / cands[1]["num_matches"])
+
+    out_path = save_hybrid_candidates(
+        tmp_path / "cands.json",
+        meta={"split": "toy", "k": 2},
+        queries={"q0": {"timings": {"sift_extract": 0.01}, "candidates": cands}},
+    )
+    loaded = load_hybrid_candidates(out_path)
+    assert loaded["meta"]["split"] == "toy"
+    assert loaded["queries"]["q0"]["candidates"][1]["ref_id"] == "ref_001"
+
+    # Unsorted salad_score must fail validation
+    bad_cands = [dict(cands[1], salad_score=0.5), dict(cands[0], salad_score=0.9)]
+    bad_path = save_hybrid_candidates(tmp_path / "bad.json", meta={}, queries={"q0": {"candidates": bad_cands}})
+    with pytest.raises(ValueError, match="sorted"):
+        load_hybrid_candidates(bad_path)
+
+
+def test_shared_pair_cache_with_sweep(tmp_path):
+    """Cache written by run_hybrid_candidates is accepted without recomputation by run_hybrid_sweep.compute_pairs."""
+    import json
+    from scripts.run_hybrid_candidates import _signature as cand_sig
+    from scripts.run_hybrid_sweep import _signature as sweep_sig, compute_pairs
+
+    sift_cfg = {"knn_k": 2, "ratio_test": 0.75}
+    salad_path = tmp_path / "toy__salad.json"
+    sig1 = cand_sig("toy", salad_path, sift_cfg, max_k=2)
+    sig2 = sweep_sig("toy", salad_path, sift_cfg, max_k=2)
+    assert sig1 == sig2
+
+    cache_path = tmp_path / "toy__pairs.json"
+    salad_queries = {"q0": {"ranked": [["r0", 0.9], ["r1", 0.8], ["r2", 0.7]]}}
+    cached_queries = {"q0": {"extract": 0.02, "pairs": [["r0", 12, 20, 0.002], ["r1", 4, 10, 0.002]]}}
+    cache_path.write_text(json.dumps({"signature": sig1, "queries": cached_queries}), encoding="utf-8")
+
+    # Pass sift=None: if compute_pairs tried to recompute instead of hitting cache, it would crash on sift.matcher.
+    loaded_pairs = compute_pairs(None, salad_queries, None, 2, sift_cfg, cache_path, sig2)
+    assert loaded_pairs == cached_queries
+
 
